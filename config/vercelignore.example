@@ -1,0 +1,25 @@
+# Merge into .vercelignore. If your build depends on a listed path, adjust first.
+.claude/
+.agents/
+.codex/
+docs/
+prompts/
+config/
+tests/
+scripts/
+AGENTS.md
+CLAUDE.md
+README.md
+README.harness.md
+.mcp.json
+.env
+.env.*
+*.pem
+*.key
+playwright-report/
+test-results/
+evidence/
+node_modules/
+.harness/
+delivery/
+templates/

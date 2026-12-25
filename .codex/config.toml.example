@@ -1,0 +1,12 @@
+# Optional project config; review before merging as .codex/config.toml.
+# The review script already supplies read-only and never-approve overrides.
+sandbox_mode = "read-only"
+approval_policy = "never"
+
+# Optional only for other sessions; independent review is intentionally local.
+# [mcp_servers.playwright]
+# command = "npx"
+# args = ["-y", "@playwright/mcp@latest"]
+#
+# Context7 and Expo: install/authenticate official plugins separately.
+# Never store API keys here.

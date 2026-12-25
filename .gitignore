@@ -41,3 +41,15 @@ example
 # generated native folders
 /ios
 /android
+
+# harness: private challenge data
+docs/BRIEF.md
+docs/DEVLOG.md
+docs/QA-REPORT.md
+docs/REVIEW-LOG.md
+delivery/
+.harness/
+.env
+.env.*
+.vercel/
+.claude/settings.local.json
