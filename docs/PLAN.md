@@ -39,7 +39,7 @@ Each slice has its own G3 (2–3 min, included in budget). Serial, no batching.
 
 Cross-cutting: NFR-004 and NFR-007 checked in every G3; NFR-002, NFR-005, NFR-006 closed at release.
 
-Verification commands: `npx tsc --noEmit`; `npx expo lint`; `npx expo export -p web`; then `bash scripts/harness-verify.sh` on clean HEAD.
+Verification commands: `npm run test:unit` (jest-expo, added in S1 at human request); `npx tsc --noEmit`; `npx expo lint`; `npx expo export -p web`; then `bash scripts/harness-verify.sh` on clean HEAD.
 
 ## Time caps (about 100 min total; check against the harness clock)
 G1 3 · design, QA plan, G2 8 · S0 3 · S1 27 · S2 17 · first deploy with G5 (by release-engineer, after S2) 6 · S3 16 · S4 8 (only if 35+ min remain after S3) · QA and G4 8 · final deploy with G5 4 · notes and G6 6. Total 106 with S4, 98 without. This exceeds the about 103 min left at G1, so treat S4 as dropped unless the clock allows. Public repo publication is not budgeted separately.
