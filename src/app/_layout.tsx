@@ -4,7 +4,12 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { persistCart, restoreCart } from '@/di/container';
+import { CartProvider } from '@/presentation/cart/CartProvider';
 import { useTheme } from '@/presentation/theme';
+
+// A cold load of another route still mounts the catalog underneath: back works and it reconciles.
+export const unstable_settings = { anchor: 'index' };
 
 export default function RootLayout() {
   const { isDark, colors } = useTheme();
@@ -31,7 +36,9 @@ export default function RootLayout() {
           primary: colors.primary,
         },
       }}>
-      <Stack screenOptions={{ headerShown: false, title: 'Tienda' }} />
+      <CartProvider restoreCart={restoreCart} persistCart={persistCart}>
+        <Stack screenOptions={{ headerShown: false, title: 'Tienda' }} />
+      </CartProvider>
       <StatusBar style="auto" />
     </ThemeProvider>
   );

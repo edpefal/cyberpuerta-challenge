@@ -14,6 +14,7 @@ export default function CatalogRoute() {
       key={simulate ?? 'live'}
       loadCatalog={loadCatalog}
       simulate={simulate}
+      onOpenCart={() => router.push('/carrito')}
       onExitSimulation={() => router.replace('/')}
     />
   );

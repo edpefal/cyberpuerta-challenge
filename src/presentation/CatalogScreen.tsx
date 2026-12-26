@@ -1,11 +1,13 @@
-import { useCallback } from 'react';
-import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { LoadCatalog } from '../application/loadCatalog';
+import { itemCount } from '../domain/cart';
 import type { SimulateMode } from '../domain/catalogRepository';
 import type { Product } from '../domain/product';
 import { Button } from './Button';
+import { useCart } from './cart/CartProvider';
 import { ProductCard } from './ProductCard';
 import { useTheme } from './theme';
 import { useCatalog } from './useCatalog';
@@ -21,13 +23,27 @@ type Props = {
   loadCatalog: LoadCatalog;
   simulate: SimulateMode | undefined;
   onExitSimulation: () => void;
+  onOpenCart: () => void;
 };
 
-export function CatalogScreen({ loadCatalog, simulate, onExitSimulation }: Props) {
+export function CatalogScreen({ loadCatalog, simulate, onExitSimulation, onOpenCart }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { state, reload, retryFailedPages } = useCatalog(loadCatalog, simulate);
+
+  const { lines, add, reconcile } = useCart();
+  const quantities = useMemo(() => new Map(lines.map((l) => [l.id, l.quantity])), [lines]);
+  const count = itemCount(lines);
+
+  // Only a complete, successful, real catalog is trustworthy enough to correct the cart.
+  const snapshot = state.status === 'ready' ? state.snapshot : undefined;
+  useEffect(() => {
+    if (simulate || !snapshot) return;
+    const { items, pendingPages, failedPages } = snapshot;
+    if (items.length === 0 || pendingPages.length > 0 || failedPages.length > 0) return;
+    reconcile(items);
+  }, [simulate, snapshot, reconcile]);
 
   const columns = width >= 900 ? 4 : width >= 600 ? 3 : 2;
   const padding = width < 390 ? 12 : 16;
@@ -36,8 +52,15 @@ export function CatalogScreen({ loadCatalog, simulate, onExitSimulation }: Props
   const cardWidth = Math.floor((contentWidth - padding * 2 - gap * (columns - 1)) / columns);
 
   const renderItem = useCallback(
-    ({ item }: { item: Product }) => <ProductCard product={item} width={cardWidth} />,
-    [cardWidth],
+    ({ item }: { item: Product }) => (
+      <ProductCard
+        product={item}
+        width={cardWidth}
+        quantity={quantities.get(item.id) ?? 0}
+        onAdd={add}
+      />
+    ),
+    [cardWidth, quantities, add],
   );
 
   const message = (title: string) => (
@@ -131,6 +154,18 @@ export function CatalogScreen({ loadCatalog, simulate, onExitSimulation }: Props
           <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.text }]}>
             Tienda
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Carrito, ${count} ${count === 1 ? 'artículo' : 'artículos'}`}
+            onPress={onOpenCart}
+            style={({ pressed }) => [styles.cartButton, { opacity: pressed ? 0.7 : 1 }]}>
+            <Text style={styles.cartIcon}>🛒</Text>
+            {count > 0 && (
+              <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+                <Text style={[styles.badgeText, { color: colors.onPrimary }]}>{count}</Text>
+              </View>
+            )}
+          </Pressable>
         </View>
       </View>
       {simulate && (
@@ -148,7 +183,27 @@ export function CatalogScreen({ loadCatalog, simulate, onExitSimulation }: Props
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { minHeight: 56, alignSelf: 'center', justifyContent: 'center' },
+  header: {
+    minHeight: 56,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cartButton: { width: 48, height: 44, alignItems: 'center', justifyContent: 'center' },
+  cartIcon: { fontSize: 22 },
+  badge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
   headerTitle: { fontSize: 22, lineHeight: 28, fontWeight: '700' },
   banner: {
     flexDirection: 'row',
