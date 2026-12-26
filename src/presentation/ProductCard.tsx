@@ -1,21 +1,12 @@
 import { Image } from 'expo-image';
-import { memo, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { memo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { productSummary, stockStatus, type Product } from '../domain/product';
-import { Button } from './Button';
+import { productSummary, type Product } from '../domain/product';
+import { AddToCartButton } from './cart/AddToCartButton';
 import { formatMoney } from './money';
-import { useTheme, type Theme } from './theme';
-
-function stockLine(stock: number, colors: Theme) {
-  const status = stockStatus(stock);
-  if (status.kind === 'soldOut') return { label: 'Agotado', color: colors.danger };
-  if (status.kind === 'low') {
-    const label = status.left === 1 ? 'Queda 1' : `Quedan ${status.left}`;
-    return { label, color: colors.warning };
-  }
-  return { label: 'Disponible', color: colors.success };
-}
+import { stockLine } from './stock';
+import { useTheme } from './theme';
 
 type Props = {
   product: Product;
@@ -23,71 +14,54 @@ type Props = {
   /** Units of this product already in the cart. */
   quantity: number;
   onAdd: (product: Product) => void;
+  onOpen: (id: string) => void;
 };
 
-export const ProductCard = memo(function ProductCard({ product, width, quantity, onAdd }: Props) {
+export const ProductCard = memo(function ProductCard({
+  product,
+  width,
+  quantity,
+  onAdd,
+  onOpen,
+}: Props) {
   const { colors } = useTheme();
   const [imageFailed, setImageFailed] = useState(false);
   const stock = stockLine(product.stock, colors);
   const summary = productSummary(product);
-  const [justAdded, setJustAdded] = useState(0);
-  const soldOut = product.stock <= 0;
-  const atLimit = !soldOut && quantity >= product.stock;
-  const label = soldOut
-    ? 'Agotado'
-    : justAdded
-      ? 'Agregado ✓'
-      : atLimit
-        ? 'Límite alcanzado'
-        : 'Agregar';
-
-  useEffect(() => {
-    if (!justAdded) return;
-    const timer = setTimeout(() => setJustAdded(0), 1200);
-    return () => clearTimeout(timer);
-  }, [justAdded]);
-
-  const add = () => {
-    onAdd(product);
-    setJustAdded((n) => n + 1);
-  };
-
   return (
     <View
       style={[styles.card, { width, backgroundColor: colors.surface, borderColor: colors.divider }]}>
-      <View style={[styles.well, { backgroundColor: colors.imageWell }]}>
-        {product.imageUrl && !imageFailed ? (
-          <Image
-            source={product.imageUrl}
-            accessibilityLabel={product.title}
-            contentFit="contain"
-            onError={() => setImageFailed(true)}
-            style={[styles.image, product.stock <= 0 && styles.soldOut]}
-          />
-        ) : (
-          // The well stays white in dark mode, so this text uses a fixed gray.
-          <Text style={styles.noImage}>Sin imagen</Text>
-        )}
-      </View>
-      <Text numberOfLines={2} style={[styles.title, { color: colors.text }]}>
-        {product.title}
-      </Text>
-      <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
-        {summary}
-      </Text>
-      <Text style={[styles.price, { color: colors.text }]}>{formatMoney(product.price)}</Text>
-      <Text style={[styles.meta, styles.stock, { color: stock.color }]}>{stock.label}</Text>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`${product.title}, ${formatMoney(product.price)}, ${stock.label}`}
+        onPress={() => onOpen(product.id)}
+        style={({ pressed }) => [styles.open, { opacity: pressed ? 0.7 : 1 }]}>
+        <View style={[styles.well, { backgroundColor: colors.imageWell }]}>
+          {product.imageUrl && !imageFailed ? (
+            <Image
+              source={product.imageUrl}
+              accessibilityLabel={product.title}
+              contentFit="contain"
+              onError={() => setImageFailed(true)}
+              style={[styles.image, product.stock <= 0 && styles.soldOut]}
+            />
+          ) : (
+            // The well stays white in dark mode, so this text uses a fixed gray.
+            <Text style={styles.noImage}>Sin imagen</Text>
+          )}
+        </View>
+        <Text numberOfLines={2} style={[styles.title, { color: colors.text }]}>
+          {product.title}
+        </Text>
+        <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
+          {summary}
+        </Text>
+        <Text style={[styles.price, { color: colors.text }]}>{formatMoney(product.price)}</Text>
+        <Text style={[styles.meta, styles.stock, { color: stock.color }]}>{stock.label}</Text>
+      </Pressable>
       <View style={styles.action}>
-        <Button
-          label={label}
-          accessibilityLabel={label === 'Agregar' ? `Agregar ${product.title} al carrito` : label}
-          disabled={soldOut || atLimit}
-          onPress={add}
-        />
+        <AddToCartButton product={product} quantity={quantity} onAdd={onAdd} idleLabel="Agregar" />
       </View>
-      <Text accessibilityLiveRegion="polite" aria-live="polite" style={styles.announcement}>
-        {justAdded ? 'Agregado al carrito' : ''}
-      </Text>
     </View>
   );
 });
@@ -110,6 +84,6 @@ const styles = StyleSheet.create({
   meta: { fontSize: 12, lineHeight: 16, minHeight: 16 },
   price: { fontSize: 18, lineHeight: 24, fontWeight: '700', fontVariant: ['tabular-nums'] },
   stock: { fontWeight: '600' },
+  open: { gap: 4 },
   action: { marginTop: 'auto' },
-  announcement: { position: 'absolute', width: 1, height: 1, opacity: 0 },
 });

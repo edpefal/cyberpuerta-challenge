@@ -1,16 +1,24 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { LoadCatalog } from '../application/loadCatalog';
+import { capacityOptions, emptyQuery, isFiltering, queryProducts } from '../domain/catalogQuery';
 import { itemCount } from '../domain/cart';
 import type { SimulateMode } from '../domain/catalogRepository';
 import type { Product } from '../domain/product';
 import { Button } from './Button';
 import { useCart } from './cart/CartProvider';
+import { CatalogControls } from './catalog/CatalogControls';
+import { useSharedCatalog } from './catalog/CatalogProvider';
 import { ProductCard } from './ProductCard';
 import { useTheme } from './theme';
-import { useCatalog } from './useCatalog';
 
 const MAX_WIDTH = 960;
 const SIMULATION_LABELS: Record<SimulateMode, string> = {
@@ -20,36 +28,45 @@ const SIMULATION_LABELS: Record<SimulateMode, string> = {
 };
 
 type Props = {
-  loadCatalog: LoadCatalog;
-  simulate: SimulateMode | undefined;
   onExitSimulation: () => void;
   onOpenCart: () => void;
+  onOpenProduct: (id: string) => void;
 };
 
-export function CatalogScreen({ loadCatalog, simulate, onExitSimulation, onOpenCart }: Props) {
+export function CatalogScreen({ onExitSimulation, onOpenCart, onOpenProduct }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { state, reload, retryFailedPages } = useCatalog(loadCatalog, simulate);
+  const { state, reload, retryFailedPages, simulate } = useSharedCatalog();
 
-  const { lines, add, reconcile } = useCart();
+  const { lines, add } = useCart();
   const quantities = useMemo(() => new Map(lines.map((l) => [l.id, l.quantity])), [lines]);
   const count = itemCount(lines);
 
-  // Only a complete, successful, real catalog is trustworthy enough to correct the cart.
-  const snapshot = state.status === 'ready' ? state.snapshot : undefined;
+  const [query, setQuery] = useState(emptyQuery);
+  const deferredQuery = useDeferredValue(query);
+  const products = state.status === 'ready' ? state.snapshot.items : undefined;
+  const capacities = useMemo(() => capacityOptions(products ?? []), [products]);
+  const results = useMemo(
+    () => queryProducts(products ?? [], deferredQuery),
+    [products, deferredQuery],
+  );
+  const list = useRef<FlatList<Product>>(null);
   useEffect(() => {
-    if (simulate || !snapshot) return;
-    const { items, pendingPages, failedPages } = snapshot;
-    if (items.length === 0 || pendingPages.length > 0 || failedPages.length > 0) return;
-    reconcile(items);
-  }, [simulate, snapshot, reconcile]);
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [deferredQuery]);
 
   const columns = width >= 900 ? 4 : width >= 600 ? 3 : 2;
   const padding = width < 390 ? 12 : 16;
   const gap = width < 390 ? 8 : 12;
   const contentWidth = Math.min(width - insets.left - insets.right, MAX_WIDTH);
   const cardWidth = Math.floor((contentWidth - padding * 2 - gap * (columns - 1)) / columns);
+
+  const openRef = useRef(onOpenProduct);
+  useEffect(() => {
+    openRef.current = onOpenProduct;
+  });
+  const openProduct = useCallback((id: string) => openRef.current(id), []);
 
   const renderItem = useCallback(
     ({ item }: { item: Product }) => (
@@ -58,9 +75,10 @@ export function CatalogScreen({ loadCatalog, simulate, onExitSimulation, onOpenC
         width={cardWidth}
         quantity={quantities.get(item.id) ?? 0}
         onAdd={add}
+        onOpen={openProduct}
       />
     ),
-    [cardWidth, quantities, add],
+    [cardWidth, quantities, add, openProduct],
   );
 
   const message = (title: string) => (
@@ -102,11 +120,28 @@ export function CatalogScreen({ loadCatalog, simulate, onExitSimulation, onOpenC
       return message('No hay productos por ahora');
     }
     const partial = pendingPages.length > 0 || failedPages.length > 0;
+    let countLine = partial ? `${items.length} de ${total} cargados` : `${items.length} productos`;
+    if (isFiltering(deferredQuery)) {
+      countLine = `${results.length} ${results.length === 1 ? 'resultado' : 'resultados'}`;
+      if (pendingPages.length > 0) countLine += ' (cargando más…)';
+      else if (failedPages.length > 0) countLine += ' (carga incompleta)';
+    }
+    const term = deferredQuery.text.trim();
 
     return (
       <FlatList
+        ref={list}
         key={columns}
-        data={items}
+        data={results}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={
+          <View style={styles.noResults}>
+            <Text style={[styles.messageText, { color: colors.text }]}>
+              {term ? `Sin resultados para «${term}»` : 'Sin resultados'}
+            </Text>
+            <Button label="Limpiar búsqueda y filtros" onPress={() => setQuery(emptyQuery)} />
+          </View>
+        }
         numColumns={columns}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
@@ -120,7 +155,7 @@ export function CatalogScreen({ loadCatalog, simulate, onExitSimulation, onOpenC
         columnWrapperStyle={{ gap }}
         ListHeaderComponent={
           <Text accessibilityLiveRegion="polite" style={[styles.count, { color: colors.muted }]}>
-            {partial ? `${items.length} de ${total} cargados` : `${items.length} productos`}
+            {countLine}
           </Text>
         }
         ListFooterComponent={
@@ -176,6 +211,11 @@ export function CatalogScreen({ loadCatalog, simulate, onExitSimulation, onOpenC
           <Button label="Salir de la simulación" onPress={onExitSimulation} />
         </View>
       )}
+      {state.status === 'ready' && state.snapshot.items.length > 0 && (
+        <View style={{ width: contentWidth, alignSelf: 'center', paddingHorizontal: padding }}>
+          <CatalogControls query={query} capacities={capacities} onChange={setQuery} />
+        </View>
+      )}
       {content()}
     </View>
   );
@@ -214,6 +254,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   list: { flex: 1 },
+  noResults: { alignItems: 'center', gap: 16, paddingVertical: 48 },
   listContent: { alignSelf: 'center' },
   count: { fontSize: 12, lineHeight: 16 },
   message: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },

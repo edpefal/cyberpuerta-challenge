@@ -53,3 +53,7 @@ delivery/
 .env.*
 .vercel/
 .claude/settings.local.json
+
+# e2e output
+test-results/
+playwright-report/

@@ -85,6 +85,14 @@ describe('createHttpCatalogRepository', () => {
     },
   );
 
+  it('revalidates instead of trusting the HTTP cache', async () => {
+    respond({ meta, items: [] });
+
+    await getPage();
+
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ cache: 'no-cache' });
+  });
+
   it('sends paging, and simulate only when requested', async () => {
     respond({ meta, items: [] });
 

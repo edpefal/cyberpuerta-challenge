@@ -51,7 +51,11 @@ export function createHttpCatalogRepository(baseUrl: string): CatalogRepository 
 
       try {
         const query = `page=${page}&pageSize=${pageSize}${simulate ? `&simulate=${simulate}` : ''}`;
-        const response = await fetch(`${baseUrl}?${query}`, { signal: controller.signal });
+        // The API allows an hour of HTTP caching; stock and price must be revalidated.
+        const response = await fetch(`${baseUrl}?${query}`, {
+          cache: 'no-cache',
+          signal: controller.signal,
+        });
         if (!response.ok) throw new Error(`Catalog request failed: HTTP ${response.status}`);
 
         const body: unknown = await response.json();

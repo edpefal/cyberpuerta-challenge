@@ -13,6 +13,7 @@ const light = {
   danger: '#B42318',
   dangerBg: '#FEF3F2',
   divider: '#E4E7EC',
+  control: '#667085',
   skeleton: '#E4E7EC',
   imageWell: '#FFFFFF',
 };
@@ -32,6 +33,7 @@ const dark: Theme = {
   danger: '#FF9A92',
   dangerBg: '#2E1816',
   divider: '#2A303B',
+  control: '#78839A',
   skeleton: '#2A303B',
   imageWell: '#FFFFFF',
 };

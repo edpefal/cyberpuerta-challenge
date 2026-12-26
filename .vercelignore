@@ -23,3 +23,5 @@ node_modules/
 .harness/
 delivery/
 templates/
+.expo/
+dist/

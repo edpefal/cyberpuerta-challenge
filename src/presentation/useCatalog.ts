@@ -8,8 +8,10 @@ type State =
   | { status: 'error' }
   | { status: 'ready'; snapshot: CatalogSnapshot };
 
+type Loaded = State & { mode: SimulateMode | undefined };
+
 export function useCatalog(loadCatalog: LoadCatalog, simulate: SimulateMode | undefined) {
-  const [state, setState] = useState<State>({ status: 'loading' });
+  const [loaded, setState] = useState<Loaded>({ status: 'loading', mode: simulate });
   const current = useRef<AbortController | null>(null);
 
   // Every run cancels the previous one, so late responses never overwrite newer state.
@@ -25,10 +27,10 @@ export function useCatalog(loadCatalog: LoadCatalog, simulate: SimulateMode | un
         previous,
         signal: controller.signal,
         onSnapshot: (snapshot) => {
-          if (!isStale()) setState({ status: 'ready', snapshot });
+          if (!isStale()) setState({ status: 'ready', snapshot, mode: simulate });
         },
       }).catch(() => {
-        if (!isStale()) setState({ status: 'error' });
+        if (!isStale()) setState({ status: 'error', mode: simulate });
       });
     },
     [loadCatalog, simulate],
@@ -39,8 +41,11 @@ export function useCatalog(loadCatalog: LoadCatalog, simulate: SimulateMode | un
     return () => current.current?.abort();
   }, [run]);
 
+  // Data loaded for another simulation mode is never shown.
+  const state: State = loaded.mode === simulate ? loaded : { status: 'loading' };
+
   const reload = () => {
-    setState({ status: 'loading' });
+    setState({ status: 'loading', mode: simulate });
     run();
   };
 
