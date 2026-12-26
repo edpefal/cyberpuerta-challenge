@@ -25,7 +25,7 @@ Para ver los estados de la app, agrega `?simulate=slow`, `?simulate=empty` o `?s
 | `src/app` | Rutas de expo-router |
 
 - La API solo pagina, así que se carga el catálogo completo (3 peticiones) y la búsqueda, los filtros y el orden ocurren en el cliente. Con miles de productos deberían pasar al servidor.
-- El carrito se guarda localmente. Precio y existencias se actualizan con cada página real; un producto ausente solo se marca como no disponible con el catálogo completo.
+- El carrito se guarda localmente. Precio y existencias se actualizan al llegar la primera página y, después, cuando terminan juntas las restantes; un producto ausente solo se marca como no disponible con el catálogo completo.
 - Las peticiones usan `cache: no-cache` para no mostrar inventario desactualizado.
 - El tema claro u oscuro sigue al sistema.
 
@@ -43,6 +43,7 @@ Las pruebas e2e usan una API simulada.
 
 ## Limitations
 
+- Mientras cargan las páginas 2 y 3, el carrito puede permitir más unidades que el inventario de sus productos; se corrige cuando terminan.
 - Con dos pestañas abiertas, una puede sobrescribir el carrito de la otra.
 - Si el guardado local del carrito falla, no se avisa.
 - Sin conexión, la primera carga falla.
