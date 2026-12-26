@@ -1,56 +1,53 @@
-# Welcome to your Expo app 👋
+# Mini tienda de tecnología
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Catálogo y carrito mobile-first con React Native (Expo SDK 58, expo-router, TypeScript).
 
-## Get started
+Production URL: https://cyberpuerta-challenge.vercel.app
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Setup
 
 ```bash
-npm run reset-project
+npm install
+npx expo start --web
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Para ver los estados de la app, agrega `?simulate=slow`, `?simulate=empty` o `?simulate=error` a la URL.
 
-### Other setup steps
+## Architecture
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Carpeta | Contenido |
+|---|---|
+| `src/domain` | Entidades, reglas puras (carrito, búsqueda, filtros) y puertos |
+| `src/application` | Casos de uso |
+| `src/infrastructure` | API HTTP, AsyncStorage y compartir |
+| `src/presentation` | Pantallas, componentes y estado |
+| `src/di` | Punto único de composición |
+| `src/app` | Rutas de expo-router |
 
-## Learn more
+- La API solo pagina, así que se carga el catálogo completo (3 peticiones) y la búsqueda, los filtros y el orden ocurren en el cliente. Con miles de productos deberían pasar al servidor.
+- El carrito se guarda localmente. Precio y existencias se actualizan con cada página real; un producto ausente solo se marca como no disponible con el catálogo completo.
+- Las peticiones usan `cache: no-cache` para no mostrar inventario desactualizado.
+- El tema claro u oscuro sigue al sistema.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Validation
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+npx tsc --noEmit
+npx expo lint
+npm run test:unit
+npx playwright install chromium   # solo la primera vez
+npm run test:e2e
+```
 
-## Join the community
+Las pruebas e2e usan una API simulada.
 
-Join our community of developers creating universal apps.
+## Limitations
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Con dos pestañas abiertas, una puede sobrescribir el carrito de la otra.
+- Si el guardado local del carrito falla, no se avisa.
+- Sin conexión, la primera carga falla.
+- El enlace compartido desde una app nativa usa el esquema de la app; la app nativa no se ha probado.
+- Sin revisión completa con lector de pantalla.
+- El selector de capacidad es largo en pantallas pequeñas.
+- Valores casi iguales de la API (1.9TB y 1.92TB) aparecen por separado.
+- Las imágenes del detalle se ven suaves porque el original es pequeño.
