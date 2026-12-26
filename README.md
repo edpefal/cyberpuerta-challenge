@@ -72,4 +72,5 @@ Se usaron 6 agentes: especificación y plan, diseño de interfaz, desarrollo, QA
 | [Prompts](prompts) | Instrucciones del orquestador y del revisor |
 | [Scripts](scripts) | Revisiones, verificación y despliegue |
 
+Los documentos del harness (especificación, plan, reglas, agentes, prompts, scripts, etc.) se incluyen en el repositorio a propósito, para que esta prueba pueda auditarse. En un proyecto real se agregarían al `.gitignore`.
 
