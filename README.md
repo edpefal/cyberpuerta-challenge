@@ -52,3 +52,24 @@ Las pruebas e2e usan una API simulada.
 - El selector de capacidad es largo en pantallas pequeñas.
 - Valores casi iguales de la API (1.9TB y 1.92TB) aparecen por separado.
 - Las imágenes del detalle se ven suaves porque el original es pequeño.
+
+
+## Cómo se construyó
+
+El proyecto se desarrolló con IA bajo un harness con aprobación humana obligatoria: especificación → plan y diseño → cortes verticales → QA y revisión independiente → despliegue → entrega. Cada corte se aprobó antes de su commit y cada despliegue antes de publicarse.
+
+Se usaron 6 agentes: especificación y plan, diseño de interfaz, desarrollo, QA, despliegue y documentación. Codex CLI actuó como revisor independiente.
+
+| Documento | Contenido |
+|---|---|
+| [SPEC](docs/SPEC.md) | Requisitos y criterios de aceptación |
+| [PLAN](docs/PLAN.md) | Cortes, tareas y ramas |
+| [DESIGN](docs/DESIGN.md) | Diseño de la interfaz |
+| [CONTROL](docs/CONTROL.md) | Reglas y puertas de aprobación |
+| [HUMAN-REVIEW](docs/HUMAN-REVIEW.md) | Cómo se revisa cada cambio |
+| [Agentes](.claude/agents) | Responsabilidad de cada agente |
+| [Skill del flujo](.claude/skills/mobile-web-challenge/SKILL.md) | Orquestación |
+| [Prompts](prompts) | Instrucciones del orquestador y del revisor |
+| [Scripts](scripts) | Revisiones, verificación y despliegue |
+
+
