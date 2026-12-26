@@ -10,7 +10,7 @@ test('FR-007 and FR-009: stock limit and subtotal', async ({ page }) => {
   await add.click();
   await add.click();
   await expect(page.getByRole('button', { name: 'Límite alcanzado' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Agotado' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Agotado', exact: true })).toBeDisabled();
 
   await page.getByRole('button', { name: 'Carrito, 2 artículos' }).click();
   await expect(page.getByText('Subtotal (2 artículos)')).toBeVisible();

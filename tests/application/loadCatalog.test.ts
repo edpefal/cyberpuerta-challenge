@@ -1,4 +1,4 @@
-import { createLoadCatalog, type CatalogSnapshot } from '../../src/application/loadCatalog';
+import { createLoadCatalog, isCompleteCatalog, type CatalogSnapshot } from '../../src/application/loadCatalog';
 import type { CatalogPageRequest, CatalogRepository } from '../../src/domain/catalogRepository';
 import { aProduct } from '../fixtures';
 
@@ -64,6 +64,14 @@ describe('createLoadCatalog', () => {
     expect(repository.getPage.mock.calls.map(([request]) => request.page)).toEqual([2]);
     expect(ids(last)).toEqual(['a', 'b', 'c']);
     expect(last).toMatchObject({ total: 3, failedPages: [] });
+  });
+
+  it('is complete only when the loaded count reaches the total', async () => {
+    const full = await load(fakeRepository({ 1: ['a'] }, 1));
+    const dropped = await load(fakeRepository({ 1: ['a'] }, 2));
+    const failed = await load(fakeRepository({ 1: ['a'], 2: new Error('x') }, 1));
+
+    expect([full, dropped, failed].map((r) => isCompleteCatalog(r.last))).toEqual([true, false, false]);
   });
 
   it('finishes an empty catalog after a single request', async () => {

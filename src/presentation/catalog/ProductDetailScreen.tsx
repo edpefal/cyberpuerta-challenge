@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { ShareProduct } from '../../application/shareProduct';
 import type { Product } from '../../domain/product';
 import { Button } from '../Button';
 import { AddToCartButton } from '../cart/AddToCartButton';
@@ -12,7 +13,33 @@ import { stockLine } from '../stock';
 import { useTheme } from '../theme';
 import { useSharedCatalog } from './CatalogProvider';
 
-type Props = { id: string; onBack: () => void; onOpenCart: () => void };
+type Props = {
+  id: string;
+  onBack: () => void;
+  onOpenCart: () => void;
+  shareProduct: ShareProduct;
+};
+
+function ShareButton({ product, shareProduct }: { product: Product; shareProduct: ShareProduct }) {
+  const { colors } = useTheme();
+  const [feedback, setFeedback] = useState('');
+
+  const share = async () => {
+    setFeedback('');
+    const outcome = await shareProduct(product);
+    if (outcome === 'copied') setFeedback('Enlace copiado');
+    if (outcome === 'failed') setFeedback('No se pudo compartir');
+  };
+
+  return (
+    <View style={styles.share}>
+      <Text accessibilityLiveRegion="polite" aria-live="polite" style={{ color: colors.muted }}>
+        {feedback}
+      </Text>
+      <Button variant="text" label="Compartir" onPress={share} />
+    </View>
+  );
+}
 
 function Detail({ product, onOpenCart }: { product: Product; onOpenCart: () => void }) {
   const { colors } = useTheme();
@@ -91,7 +118,7 @@ function Detail({ product, onOpenCart }: { product: Product; onOpenCart: () => v
   );
 }
 
-export function ProductDetailScreen({ id, onBack, onOpenCart }: Props) {
+export function ProductDetailScreen({ id, onBack, onOpenCart, shareProduct }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { state, reload, retryFailedPages } = useSharedCatalog();
@@ -102,6 +129,9 @@ export function ProductDetailScreen({ id, onBack, onOpenCart }: Props) {
       {action && <Button label={action.label} onPress={action.onPress} />}
     </View>
   );
+
+  const shown =
+    state.status === 'ready' ? state.snapshot.items.find((item) => item.id === id) : undefined;
 
   const content = () => {
     if (state.status === 'loading') return message('Cargando producto');
@@ -145,6 +175,7 @@ export function ProductDetailScreen({ id, onBack, onOpenCart }: Props) {
             accessibilityLabel="Volver al catálogo"
             onPress={onBack}
           />
+          {shown && <ShareButton key={shown.id} product={shown} shareProduct={shareProduct} />}
         </View>
       </View>
       {content()}
@@ -155,7 +186,13 @@ export function ProductDetailScreen({ id, onBack, onOpenCart }: Props) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   column: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16 },
-  header: { minHeight: 56, alignItems: 'flex-start', justifyContent: 'center' },
+  header: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  share: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   content: { paddingVertical: 16, gap: 8 },
   well: {
     width: '100%',

@@ -1,6 +1,6 @@
 import { useColorScheme } from 'react-native';
 
-const light = {
+export const light = {
   bg: '#F4F6F8',
   surface: '#FFFFFF',
   text: '#101828',
@@ -14,13 +14,15 @@ const light = {
   dangerBg: '#FEF3F2',
   divider: '#E4E7EC',
   control: '#667085',
+  disabled: '#E4E7EC',
+  onDisabled: '#475467',
   skeleton: '#E4E7EC',
   imageWell: '#FFFFFF',
 };
 
 export type Theme = typeof light;
 
-const dark: Theme = {
+export const dark: Theme = {
   bg: '#0E1116',
   surface: '#171B22',
   text: '#F2F4F7',
@@ -34,6 +36,8 @@ const dark: Theme = {
   dangerBg: '#2E1816',
   divider: '#2A303B',
   control: '#78839A',
+  disabled: '#2A303B',
+  onDisabled: '#A8B1BF',
   skeleton: '#2A303B',
   imageWell: '#FFFFFF',
 };

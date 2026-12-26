@@ -33,6 +33,7 @@ export default function RootLayout() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.bg);
     if (Platform.OS === 'web') {
+      document.documentElement.lang = 'es-MX';
       document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
       document.body.style.backgroundColor = colors.bg;
     }

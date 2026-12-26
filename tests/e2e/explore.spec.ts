@@ -14,10 +14,16 @@ test('FR-004 to FR-006: search, filter, detail and back keep state', async ({ pa
 
   await page.getByRole('button', { name: 'Capacidad', exact: true }).click();
   await page.getByRole('button', { name: '1TB', exact: true }).click();
+  // Focus returns to the chip that opened the panel, on selection and on Escape.
+  await expect(page.getByRole('button', { name: 'Capacidad: 1TB' })).toBeFocused();
+  await page.getByRole('button', { name: 'Ordenar' }).click();
+  await page.getByRole('button', { name: 'Relevancia' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Ordenar' })).toBeFocused();
   await search.fill('solida');
   await expect(page.getByText('1 resultado', { exact: true })).toBeVisible();
 
-  await page.getByRole('link', { name: /Unidad Sólida Alfa/ }).click();
+  await page.getByRole('button', { name: /^Unidad Sólida Alfa/ }).click();
   await expect(page).toHaveURL(/\/producto\/a$/);
   await expect(page.getByText('SKU SKU-a')).toBeVisible();
   await page.getByRole('button', { name: 'Agregar Unidad Sólida Alfa al carrito' }).click();

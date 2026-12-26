@@ -23,6 +23,9 @@ export const isFiltering = (query: CatalogQuery) =>
 export const normalizeText = (value: string) =>
   value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
+/** Joins "1 tb" into "1tb" so both spellings match. */
+const searchable = (value: string) => normalizeText(value).replace(/(\d)\s+(?=(?:gb|tb)\b)/g, '$1');
+
 /** "1 tb" and "1TB" are the same capacity. */
 export function capacityOf(product: Product): string | null {
   const value = product.attributes.find((a) => a.title === 'Capacidad')?.value;
@@ -41,13 +44,16 @@ export function capacityOptions(products: readonly Product[]): string[] {
 }
 
 export function queryProducts(products: Product[], query: CatalogQuery): Product[] {
-  const text = normalizeText(query.text);
+  const words = searchable(query.text).split(/\s+/).filter(Boolean);
+  const matchesText = (product: Product) => {
+    if (words.length === 0) return true;
+    const haystack = searchable(`${product.title} ${product.sku}`);
+    return words.every((word) => haystack.includes(word));
+  };
   const matches = isFiltering(query)
     ? products.filter(
         (product) =>
-          (!text ||
-            normalizeText(product.title).includes(text) ||
-            normalizeText(product.sku).includes(text)) &&
+          matchesText(product) &&
           (!query.capacity || capacityOf(product) === query.capacity) &&
           (!query.inStockOnly || product.stock > 0),
       )

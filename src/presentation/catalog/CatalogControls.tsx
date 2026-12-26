@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { emptyQuery, isFiltering, type CatalogQuery, type SortOrder } from '../../domain/catalogQuery';
@@ -16,12 +16,14 @@ type ChipProps = {
   active: boolean;
   expanded?: boolean;
   onPress: () => void;
+  ref?: Ref<ComponentRef<typeof View>>;
 };
 
-function Chip({ label, active, expanded, onPress }: ChipProps) {
+function Chip({ label, active, expanded, onPress, ref }: ChipProps) {
   const { colors } = useTheme();
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       aria-pressed={expanded === undefined ? active : undefined}
       aria-expanded={expanded}
@@ -51,18 +53,28 @@ export function CatalogControls({ query, capacities, onChange }: Props) {
   const { colors } = useTheme();
   const [panel, setPanel] = useState<'capacity' | 'sort' | null>(null);
   const toggle = (next: 'capacity' | 'sort') => setPanel(panel === next ? null : next);
+  const capacityChip = useRef<ComponentRef<typeof View>>(null);
+  const sortChip = useRef<ComponentRef<typeof View>>(null);
+  // Closing removes the focused option, so focus goes back to the chip that opened the panel.
+  const close = () => {
+    const trigger = panel === 'capacity' ? capacityChip : panel === 'sort' ? sortChip : null;
+    trigger?.current?.focus?.();
+    setPanel(null);
+  };
   const select = (change: Partial<CatalogQuery>) => {
     onChange({ ...query, ...change });
-    setPanel(null);
+    close();
   };
 
   useEffect(() => {
     if (Platform.OS !== 'web' || !panel) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPanel(null);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      (panel === 'capacity' ? capacityChip : sortChip).current?.focus?.();
+      setPanel(null);
     };
-    window.addEventListener('keydown', close);
-    return () => window.removeEventListener('keydown', close);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [panel]);
 
   return (
@@ -99,12 +111,14 @@ export function CatalogControls({ query, capacities, onChange }: Props) {
           onPress={() => onChange({ ...query, inStockOnly: !query.inStockOnly })}
         />
         <Chip
+          ref={capacityChip}
           label={query.capacity ? `Capacidad: ${query.capacity}` : 'Capacidad'}
           active={query.capacity !== null}
           expanded={panel === 'capacity'}
           onPress={() => toggle('capacity')}
         />
         <Chip
+          ref={sortChip}
           label={query.sort === 'relevance' ? 'Ordenar' : SORT_LABELS[query.sort]}
           active={query.sort !== 'relevance'}
           expanded={panel === 'sort'}

@@ -16,7 +16,7 @@ type CartActions = {
   add: (product: Product) => void;
   setQuantity: (id: string, quantity: number) => void;
   remove: (id: string) => void;
-  reconcile: (catalog: Product[]) => void;
+  reconcile: (catalog: Product[], complete: boolean) => void;
   dismissNotice: () => void;
 };
 
@@ -28,7 +28,7 @@ function toActions(dispatch: Dispatch<CartAction>): CartActions {
     add: (product) => dispatch({ type: 'add', product }),
     setQuantity: (id, quantity) => dispatch({ type: 'setQuantity', id, quantity }),
     remove: (id) => dispatch({ type: 'remove', id }),
-    reconcile: (catalog) => dispatch({ type: 'reconcile', catalog }),
+    reconcile: (catalog, complete) => dispatch({ type: 'reconcile', catalog, complete }),
     dismissNotice: () => dispatch({ type: 'dismissNotice' }),
   };
 }

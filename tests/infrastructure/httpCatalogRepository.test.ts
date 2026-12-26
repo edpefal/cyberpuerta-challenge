@@ -85,6 +85,19 @@ describe('createHttpCatalogRepository', () => {
     },
   );
 
+  it.each([
+    {},
+    { total: 1 },
+    { total: '1', totalPages: 1 },
+    { total: 1.5, totalPages: 1 },
+    { total: 1, totalPages: -1 },
+    { total: 1, totalPages: 0 },
+  ])('rejects the invalid pagination %p', async (invalid) => {
+    respond({ meta: invalid, items: [{ id: 'a', title: 'x', price: 1 }] });
+
+    await expect(getPage()).rejects.toThrow('invalid pagination');
+  });
+
   it('revalidates instead of trusting the HTTP cache', async () => {
     respond({ meta, items: [] });
 

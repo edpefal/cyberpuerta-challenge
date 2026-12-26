@@ -27,10 +27,10 @@ export function Button({ label, onPress, disabled = false, variant = 'filled', a
       onBlur={() => setFocused(false)}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: filled ? colors.primary : 'transparent', opacity: disabled ? 0.5 : pressed ? 0.7 : 1 },
+        { backgroundColor: !filled ? 'transparent' : disabled ? colors.disabled : colors.primary, opacity: pressed ? 0.7 : 1 },
         focused && [styles.focus, { outlineColor: colors.primary }],
       ]}>
-      <Text style={[styles.label, { color: filled ? colors.onPrimary : colors.primary }]}>{label}</Text>
+      <Text style={[styles.label, { color: disabled ? colors.onDisabled : filled ? colors.onPrimary : colors.primary }]}>{label}</Text>
     </Pressable>
   );
 }

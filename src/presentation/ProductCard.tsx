@@ -32,7 +32,7 @@ export const ProductCard = memo(function ProductCard({
     <View
       style={[styles.card, { width, backgroundColor: colors.surface, borderColor: colors.divider }]}>
       <Pressable
-        accessibilityRole="link"
+        accessibilityRole="button"
         accessibilityLabel={`${product.title}, ${formatMoney(product.price)}, ${stock.label}`}
         onPress={() => onOpen(product.id)}
         style={({ pressed }) => [styles.open, { opacity: pressed ? 0.7 : 1 }]}>

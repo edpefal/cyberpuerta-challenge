@@ -5,7 +5,7 @@ export type CartChange =
   | { type: 'add'; product: Product }
   | { type: 'setQuantity'; id: string; quantity: number }
   | { type: 'remove'; id: string }
-  | { type: 'reconcile'; catalog: Product[] };
+  | { type: 'reconcile'; catalog: Product[]; complete: boolean };
 
 export type CartAction =
   | CartChange
@@ -37,7 +37,7 @@ function apply(state: CartState, change: CartChange): CartState {
   else if (change.type === 'setQuantity') lines = setQuantity(lines, change.id, change.quantity);
   else if (change.type === 'remove') lines = removeLine(lines, change.id);
   else {
-    const result = reconcile(lines, change.catalog);
+    const result = reconcile(lines, change.catalog, change.complete);
     lines = result.lines;
     notice = notice || result.changed;
   }

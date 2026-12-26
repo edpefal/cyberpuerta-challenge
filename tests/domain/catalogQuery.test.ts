@@ -19,6 +19,14 @@ describe('queryProducts', () => {
     expect(ids({ text: 'nada' })).toEqual([]);
   });
 
+  it('matches every word in any order, with "1 tb" equal to "1TB"', () => {
+    const catalog = [aProduct({ id: 'k', title: 'SSD Kingston NV3, 1TB' })];
+    for (const text of ['kingston 1 tb', '1TB  ssd', '1 tb kingston']) {
+      expect(queryProducts(catalog, { ...emptyQuery, text })).toHaveLength(1);
+    }
+    expect(queryProducts(catalog, { ...emptyQuery, text: 'kingston 2tb' })).toHaveLength(0);
+  });
+
   it('combines capacity and stock filters', () => {
     expect(ids({ capacity: '1TB' })).toEqual(['a', 'c']);
     expect(ids({ inStockOnly: true })).toEqual(['a', 'c']);

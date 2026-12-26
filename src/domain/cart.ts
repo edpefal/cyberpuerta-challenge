@@ -49,12 +49,14 @@ export const itemCount = (lines: readonly CartLine[]) =>
   lines.filter(isAvailable).reduce((sum, line) => sum + line.quantity, 0);
 
 /**
- * Refreshes the snapshots against a COMPLETE catalog. `changed` is true when the shopper should be
+ * Refreshes the snapshots against the products that arrived. Absence only means unavailable when the
+ * catalog is `complete`; otherwise the line is left as it was. `changed` is true when the shopper should be
  * told: a price or quantity changed, or a line stopped being available.
  */
 export function reconcile(
   lines: CartLine[],
   catalog: readonly Product[],
+  complete: boolean,
 ): { lines: CartLine[]; changed: boolean } {
   const products = new Map(catalog.map((product) => [product.id, product]));
   let changed = false;
@@ -62,6 +64,7 @@ export function reconcile(
 
   const next = lines.map((line) => {
     const product = products.get(line.id);
+    if (!product && !complete) return line;
     const stock = product?.stock ?? 0;
     const quantity = stock > 0 ? clampToStock(line.quantity, stock) : line.quantity;
     const updated = product ? snapshot(product, quantity) : { ...line, stock: 0 };

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 
-import type { LoadCatalog } from '../../application/loadCatalog';
+import { isCompleteCatalog, type LoadCatalog } from '../../application/loadCatalog';
 import type { SimulateMode } from '../../domain/catalogRepository';
 import { useCart } from '../cart/CartProvider';
 import { useCatalog } from '../useCatalog';
@@ -20,13 +20,11 @@ export function CatalogProvider({ loadCatalog, simulate, children }: Props) {
   const catalog = useCatalog(loadCatalog, simulate);
   const { reconcile } = useCart();
 
-  // Only a complete, successful, real catalog is trustworthy enough to correct the cart.
+  // Real data only: a simulated or empty catalog never corrects the cart.
   const snapshot = catalog.state.status === 'ready' ? catalog.state.snapshot : undefined;
   useEffect(() => {
-    if (simulate || !snapshot) return;
-    const { items, pendingPages, failedPages } = snapshot;
-    if (items.length === 0 || pendingPages.length > 0 || failedPages.length > 0) return;
-    reconcile(items);
+    if (simulate || !snapshot || snapshot.items.length === 0) return;
+    reconcile(snapshot.items, isCompleteCatalog(snapshot));
   }, [simulate, snapshot, reconcile]);
 
   return (

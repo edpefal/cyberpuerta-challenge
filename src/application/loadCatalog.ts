@@ -11,6 +11,10 @@ export type CatalogSnapshot = {
   pendingPages: number[];
 };
 
+/** True only when every page arrived and nothing was dropped or repeated along the way. */
+export const isCompleteCatalog = ({ items, total, failedPages, pendingPages }: CatalogSnapshot) =>
+  pendingPages.length === 0 && failedPages.length === 0 && items.length >= total;
+
 export type LoadCatalogRequest = {
   simulate?: SimulateMode;
   signal?: AbortSignal;

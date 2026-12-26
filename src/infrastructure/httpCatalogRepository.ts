@@ -10,6 +10,9 @@ const text = (value: unknown) => (typeof value === 'string' ? value : '');
 const amount = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
 
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
 function toAttributes(value: unknown): ProductAttribute[] {
   if (!Array.isArray(value)) return [];
   return value
@@ -62,10 +65,14 @@ export function createHttpCatalogRepository(baseUrl: string): CatalogRepository 
         if (!isObject(body) || !Array.isArray(body.items) || !isObject(body.meta)) {
           throw new Error('Catalog response has an unexpected shape');
         }
+        const { total, totalPages } = body.meta;
+        if (!isCount(total) || !isCount(totalPages) || (totalPages === 0 && body.items.length > 0)) {
+          throw new Error('Catalog response has invalid pagination');
+        }
         return {
           items: body.items.map(toProduct).filter((p): p is Product => p !== null),
-          total: amount(body.meta.total),
-          totalPages: amount(body.meta.totalPages),
+          total,
+          totalPages,
         };
       } finally {
         clearTimeout(timeout);

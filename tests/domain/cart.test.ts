@@ -32,26 +32,36 @@ describe('cart rules', () => {
 describe('reconcile', () => {
   it('returns the same cart when nothing changed', () => {
     const lines = cart();
-    const result = reconcile(lines, [one, two]);
+    const result = reconcile(lines, [one, two], true);
     expect(result.lines).toBe(lines);
     expect(result.changed).toBe(false);
   });
 
   it('refreshes price and clamps quantity to the new stock', () => {
     const lines = setQuantity(cart(), 'b', 5);
-    const result = reconcile(lines, [one, { ...two, price: 60, stock: 3 }]);
+    const result = reconcile(lines, [one, { ...two, price: 60, stock: 3 }], true);
     expect(result.changed).toBe(true);
     expect(result.lines[1]).toMatchObject({ price: 60, stock: 3, quantity: 3 });
   });
 
   it('flags sold out and missing products instead of removing them', () => {
-    const result = reconcile(cart(), [{ ...one, stock: 0 }]);
+    const result = reconcile(cart(), [{ ...one, stock: 0 }], true);
     expect(result.changed).toBe(true);
     expect(result.lines.map((l) => l.stock)).toEqual([0, 0]);
     expect([subtotal(result.lines), itemCount(result.lines)]).toEqual([0, 0]);
   });
 
   it('stays quiet when only spare stock changed', () => {
-    expect(reconcile(cart(), [one, { ...two, stock: 8 }]).changed).toBe(false);
+    expect(reconcile(cart(), [one, { ...two, stock: 8 }], true).changed).toBe(false);
+  });
+});
+
+describe('reconcile with a partial catalog', () => {
+  it('applies arrived products and leaves absent ones alone', () => {
+    const lines = setQuantity(cart(), 'b', 5);
+    const result = reconcile(lines, [{ ...two, price: 60, stock: 3 }], false);
+    expect(result.changed).toBe(true);
+    expect(result.lines[0]).toBe(lines[0]);
+    expect(result.lines[1]).toMatchObject({ price: 60, quantity: 3 });
   });
 });
