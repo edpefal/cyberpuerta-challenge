@@ -1,41 +1,54 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# Mini tech store
 
-## Expo has changed — do not trust your training data
+Mobile-first catalog and cart built with Expo SDK 58, React Native 0.88, expo-router and TypeScript. Shipped as a static web export on Vercel: https://cyberpuerta-challenge.vercel.app. Native builds are untested.
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+UI copy is Spanish (es-MX). Code and comments are English.
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+## Expo changes between SDKs
+
+Do not rely on memory for Expo, EAS or React Native APIs. Check `expo` in `package.json`, then read `https://docs.expo.dev/versions/v<major>.0.0/` or follow https://docs.expo.dev/llms.txt.
+
+## Architecture
+
+Clean architecture. Depend on ports, not implementations.
+
+| Folder | Holds | May import |
+|---|---|---|
+| `src/domain` | Entities, pure rules, ports (`CatalogRepository`, `CartRepository`, `ProductSharer`) | Nothing outside itself: no React, Expo, `fetch` or storage |
+| `src/application` | Use cases | `domain` |
+| `src/infrastructure` | HTTP, AsyncStorage and sharing adapters | `domain` |
+| `src/presentation` | Screens, components, providers, theme | `application`, `domain` |
+| `src/di/container.ts` | Composition root, the only importer of `infrastructure` | Everything it wires |
+| `src/app` | Thin expo-router routes: `/`, `/carrito`, `/producto/[id]` | `di`, `presentation` |
+
+## Product rules
+
+- The catalog API only paginates (`?page&pageSize`), so the whole catalog is loaded and search, filters and sort run on the client. Requests use `cache: 'no-cache'` because the API allows one hour of caching and stock must not be stale.
+- A product missing from the catalog counts as unavailable only when the catalog is complete (`isCompleteCatalog`). Stock of products that did arrive always applies.
+- Simulated states (`?simulate=slow|empty|error`) never modify the cart.
+- `asyncRoutes` is disabled on web so that opening a screen does not need the network.
+- Theme follows the system. Take colors from `src/presentation/theme.ts`; contrast is covered by `tests/presentation/theme.test.ts`.
 
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+npx expo install <package>   # never npm/yarn add
+npx expo start --web
+npx tsc --noEmit
+npx expo lint
+npm run test:unit            # Jest (jest-expo)
+npm run test:e2e             # web export + Playwright against a mocked API
 ```
 
-Run lint and typecheck before declaring any task done.
+Run typecheck, lint and unit tests before declaring a task done; run e2e when a user flow changes. `ios/` and `android/` are generated: configure native behavior in `app.json`.
 
-## Navigation & Routing
+## Known limitations
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+- While pages 2 and 3 load, the cart can briefly exceed the stock of their products.
+- Two open tabs overwrite each other's cart, and a failed cart save is not reported.
+- No offline support.
+- Native share sends an app-scheme link, not the web URL.
 
-## Building with EAS
+## Workflow
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
-
-## Rules
-
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+Work is gated by human review. Follow `docs/CONTROL.md`; never commit, push or deploy without explicit approval. `docs/BRIEF.md`, the working logs and `delivery/` are private and stay out of Git.
